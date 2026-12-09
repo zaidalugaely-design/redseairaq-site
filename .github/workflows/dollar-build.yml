@@ -1,0 +1,47 @@
+name: Build Dollar APK
+
+on:
+  push:
+    branches: [dollar-app]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Check rate sources
+        continue-on-error: true
+        run: |
+          curl -s -m 15 https://open.er-api.com/v6/latest/USD | head -c 400; echo
+          curl -s -m 15 https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json | head -c 300; echo
+          curl -s -m 15 https://latest.currency-api.pages.dev/v1/currencies/usd.json | head -c 300; echo
+
+      - name: Build
+        run: |
+          export KS_PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore app/release.jks -alias dollar -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Dollar, O=Red Sea Iraq, C=IQ"
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Dollar.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dollar-v${{ github.run_number }}
+          name: Dollar ${{ github.run_number }}
+          target_commitish: dollar-app
+          make_latest: true
+          files: Dollar.apk

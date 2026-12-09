@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dollar</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --text:#14181f; --muted:#69717d; --line:#e6e9ee;
+  --accent:#0f7b5f; --accent-bg:#e3f4ee; --accent-text:#0b5e48; --danger:#b42318;
+  --field:#f4f6f8; --drag:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1115; --card:#181b21; --text:#eef0f3; --muted:#9aa2ad; --line:#2a2f37;
+    --accent:#34c79a; --accent-bg:#13332a; --accent-text:#7fe0c0; --danger:#f97066;
+    --field:#20242b; --drag:#232831;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+h1{font-size:24px;font-weight:600;margin:0;letter-spacing:.2px}
+.upd{font-size:13px;color:var(--muted);margin-top:2px}
+.upd.err{color:var(--danger)}
+.iconbtn{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+  color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
+.iconbtn svg{width:22px;height:22px}
+.spin svg{animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(-360deg)}}
+.ratebox{background:var(--accent-bg);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.ratebox label{display:block;font-size:14px;color:var(--accent-text);margin-bottom:8px}
+input.num{width:100%;direction:ltr;text-align:left;font-size:18px;font-variant-numeric:tabular-nums;
+  border:1px solid transparent;border-radius:10px;background:var(--field);color:var(--text);
+  padding:10px 12px;outline:none;-webkit-user-select:text;user-select:text;font-family:inherit}
+input.num:focus{border-color:var(--accent)}
+.ratebox input.num{font-size:24px;font-weight:600;background:var(--card)}
+.list{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);
+  background:var(--card);position:relative}
+.row:last-child{border-bottom:none}
+.lab{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:6px 0;touch-action:pan-y}
+.grip{color:var(--muted);opacity:.55;flex:none;width:18px;height:18px}
+.code{font-size:13px;color:var(--muted);font-family:ui-monospace,monospace;width:38px;flex:none;direction:ltr;text-align:right}
+.nm{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.row input.num{width:44%;max-width:240px;flex:none}
+.row.dragging{z-index:5;background:var(--drag);box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:12px;transition:none}
+.row.iqd .nm{font-weight:600}
+.addbtn{width:100%;margin-top:14px;height:50px;border-radius:14px;border:1px dashed var(--line);
+  background:transparent;color:var(--accent);font-size:16px;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}
+.addbtn svg{width:20px;height:20px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sheet .top{max-width:560px;width:100%;margin:0 auto;padding:16px 16px 8px;display:flex;gap:10px;align-items:center}
+.sheet .top input{flex:1;direction:rtl;text-align:right;font-size:16px}
+.done{height:44px;padding:0 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:16px;font-family:inherit}
+.clist{flex:1;overflow-y:auto;max-width:560px;width:100%;margin:0 auto;padding:0 16px 24px}
+.citem{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.citem .nm{flex:1}
+.chk{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center}
+.citem.on .chk{background:var(--accent);border-color:var(--accent)}
+.chk svg{width:14px;height:14px;color:#fff;display:none}
+.citem.on .chk svg{display:block}
+.empty{color:var(--muted);text-align:center;padding:30px 0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Dollar</h1>
+      <div class="upd" id="upd">جاري التحديث…</div>
+    </div>
+    <button class="iconbtn" id="refresh" aria-label="تحديث">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+    </button>
+  </header>
+
+  <div class="ratebox">
+    <label for="rate">سعر 1 دولار بالدينار</label>
+    <input class="num" id="rate" inputmode="decimal" autocomplete="off" placeholder="1,650">
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <button class="addbtn" id="addBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    إضافة أو حذف عملة
+  </button>
+  <div class="hint">اضغط مطولاً على اسم العملة واسحبها لتغيير الترتيب</div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="top">
+    <input class="num" id="search" placeholder="ابحث بالاسم أو الرمز" autocomplete="off">
+    <button class="done" id="doneBtn">تم</button>
+  </div>
+  <div class="clist" id="clist"></div>
+</div>
+
+<script>
+"use strict";
+var KEY = "dollar_state_v1";
+var DEFAULT_ORDER = ["USD","AED","CNY","TRY","GBP","IQD"];
+var FIXED_NAMES = {USD:"دولار أمريكي",AED:"درهم إماراتي",CNY:"يوان صيني",TRY:"ليرة تركية",GBP:"باون بريطاني",IQD:"دينار عراقي"};
+var GRIP = '<svg class="grip" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+
+var state = load();
+var listEl = document.getElementById("list");
+var rateEl = document.getElementById("rate");
+var updEl = document.getElementById("upd");
+var refreshBtn = document.getElementById("refresh");
+
+function load(){
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+  s = s || {};
+  if (!Array.isArray(s.order) || !s.order.length) s.order = DEFAULT_ORDER.slice();
+  s.rates = s.rates || {};
+  s.iqd = typeof s.iqd === "number" ? s.iqd : null;
+  s.src = s.src || null;
+  return s;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+
+var dn = null;
+try { dn = new Intl.DisplayNames(["ar"], {type:"currency"}); } catch(e) {}
+function nameOf(c){
+  if (FIXED_NAMES[c]) return FIXED_NAMES[c];
+  try { var n = dn && dn.of(c); if (n && n !== c) return n; } catch(e) {}
+  return c;
+}
+
+function normDigits(s){
+  return String(s)
+    .replace(/[٠-٩]/g, function(d){ return d.charCodeAt(0) - 0x0660; })
+    .replace(/[۰-۹]/g, function(d){ return d.charCodeAt(0) - 0x06F0; })
+    .replace(/٫/g, ".");
+}
+function cleanNum(s){
+  s = normDigits(s).replace(/[^0-9.]/g, "");
+  var i = s.indexOf(".");
+  if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, "");
+  return s;
+}
+function groupInt(intPart){
+  intPart = intPart.replace(/^0+(?=\d)/, "");
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+function liveFormat(raw){
+  var s = cleanNum(raw);
+  if (s === "") return "";
+  var parts = s.split(".");
+  var out = groupInt(parts[0] === "" ? "0" : parts[0]);
+  if (parts.length > 1) out += "." + parts[1];
+  return out;
+}
+function parseNum(s){ var v = parseFloat(cleanNum(s)); return isFinite(v) ? v : NaN; }
+function fmt(v){
+  if (!isFinite(v)) return "";
+  return v.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function perUsd(c){
+  if (c === "USD") return 1;
+  if (c === "IQD") return state.iqd > 0 ? state.iqd : NaN;
+  var r = state.rates[c];
+  return r > 0 ? r : NaN;
+}
+
+function build(){
+  listEl.innerHTML = "";
+  state.order.forEach(function(c){
+    var row = document.createElement("div");
+    row.className = "row" + (c === "IQD" ? " iqd" : "");
+    row.dataset.c = c;
+    var lab = document.createElement("div");
+    lab.className = "lab";
+    lab.innerHTML = GRIP + '<span class="code"></span><span class="nm"></span>';
+    lab.querySelector(".code").textContent = c;
+    lab.querySelector(".nm").textContent = nameOf(c);
+    var inp = document.createElement("input");
+    inp.className = "num";
+    inp.setAttribute("inputmode", "decimal");
+    inp.setAttribute("autocomplete", "off");
+    inp.placeholder = "0.00";
+    inp.dataset.c = c;
+    inp.addEventListener("input", onAmountInput);
+    inp.addEventListener("blur", function(){ var v = parseNum(inp.value); inp.value = isFinite(v) ? fmt(v) : ""; });
+    row.appendChild(lab);
+    row.appendChild(inp);
+    attachDrag(row, lab);
+    listEl.appendChild(row);
+  });
+  refresh(null);
+}
+
+function onAmountInput(e){
+  var inp = e.target;
+  inp.value = liveFormat(inp.value);
+  var v = parseNum(inp.value);
+  state.src = isFinite(v) ? {c: inp.dataset.c, a: v} : null;
+  save();
+  refresh(inp);
+}
+
+function refresh(skip){
+  var usd = NaN;
+  if (state.src) usd = state.src.a / perUsd(state.src.c);
+  var inputs = listEl.querySelectorAll("input");
+  for (var i = 0; i < inputs.length; i++){
+    var inp = inputs[i];
+    if (inp === skip) continue;
+    if (state.src && inp.dataset.c === state.src.c && document.activeElement !== inp){
+      inp.value = fmt(state.src.a); continue;
+    }
+    inp.value = state.src ? fmt(usd * perUsd(inp.dataset.c)) : "";
+  }
+}
+
+rateEl.value = state.iqd ? liveFormat(String(state.iqd)) : "";
+rateEl.addEventListener("input", function(){
+  rateEl.value = liveFormat(rateEl.value);
+  var v = parseNum(rateEl.value);
+  state.iqd = v > 0 ? v : null;
+  save();
+  refresh(null);
+});
+
+/* ---------- drag to reorder (long press) ---------- */
+var drag = null;
+function attachDrag(row, lab){
+  var timer = null, sx = 0, sy = 0;
+  function begin(x, y){
+    sx = x; sy = y;
+    clearTimeout(timer);
+    timer = setTimeout(function(){ timer = null; startDrag(row, sy); }, 380);
+  }
+  function cancelIfMoved(x, y){
+    if (timer && (Math.abs(x - sx) > 10 || Math.abs(y - sy) > 10)){ clearTimeout(timer); timer = null; }
+  }
+  function stop(){ if (timer){ clearTimeout(timer); timer = null; } }
+  lab.addEventListener("touchstart", function(e){ var t = e.touches[0]; begin(t.clientX, t.clientY); }, {passive:true});
+  lab.addEventListener("touchmove", function(e){ var t = e.touches[0]; cancelIfMoved(t.clientX, t.clientY); }, {passive:true});
+  lab.addEventListener("touchend", stop);
+  lab.addEventListener("touchcancel", stop);
+  lab.addEventListener("mousedown", function(e){ begin(e.clientX, e.clientY); });
+  lab.addEventListener("mouseup", stop);
+  lab.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+}
+function startDrag(row, y){
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  drag = {row: row, startY: y};
+  row.classList.add("dragging");
+  try { if (window.Android) Android.haptic(); } catch(e) {}
+}
+function moveDrag(y){
+  var row = drag.row;
+  var dy = y - drag.startY;
+  var next = row.nextElementSibling, prev = row.previousElementSibling;
+  if (next && dy > next.offsetHeight / 2){
+    listEl.insertBefore(next, row);
+    drag.startY += next.offsetHeight;
+  } else if (prev && dy < -prev.offsetHeight / 2){
+    listEl.insertBefore(row, prev);
+    drag.startY -= prev.offsetHeight;
+  }
+  row.style.transform = "translateY(" + (y - drag.startY) + "px)";
+}
+function endDrag(){
+  if (!drag) return;
+  drag.row.style.transform = "";
+  drag.row.classList.remove("dragging");
+  drag = null;
+  state.order = Array.prototype.map.call(listEl.children, function(r){ return r.dataset.c; });
+  save();
+}
+document.addEventListener("touchmove", function(e){
+  if (!drag) return;
+  e.preventDefault();
+  moveDrag(e.touches[0].clientY);
+}, {passive:false});
+document.addEventListener("touchend", endDrag);
+document.addEventListener("touchcancel", endDrag);
+document.addEventListener("mousemove", function(e){ if (drag) moveDrag(e.clientY); });
+document.addEventListener("mouseup", endDrag);
+
+/* ---------- rates ---------- */
+function two(n){ return n < 10 ? "0" + n : "" + n; }
+function stamp(ts){
+  var d = new Date(ts);
+  var h = d.getHours(), ap = h < 12 ? "صباحاً" : "مساءً";
+  h = h % 12; if (h === 0) h = 12;
+  return h + ":" + two(d.getMinutes()) + " " + ap + "، " + d.getDate() + "/" + (d.getMonth() + 1);
+}
+function showUpdated(err){
+  if (state.updated){
+    updEl.textContent = (err ? "تعذر التحديث، آخر أسعار: " : "آخر تحديث: ") + stamp(state.updated);
+  } else {
+    updEl.textContent = err ? "تعذر جلب الأسعار، تأكد من الإنترنت" : "";
+  }
+  updEl.className = "upd" + (err ? " err" : "");
+}
+var loading = false;
+function fetchRates(){
+  if (loading) return;
+  loading = true;
+  refreshBtn.classList.add("spin");
+  updEl.className = "upd";
+  updEl.textContent = "جاري التحديث…";
+  if (window.Android && Android.fetchRates){
+    Android.fetchRates();
+  } else {
+    fetch("https://open.er-api.com/v6/latest/USD").then(function(r){ return r.text(); })
+      .then(function(t){ onRates("er", t); })
+      .catch(function(){ onRates(null, null); });
+  }
+}
+function parseRates(src, text){
+  var j = JSON.parse(text), out = {};
+  if (src === "er"){
+    if (j.result !== "success" || !j.rates) throw new Error("bad");
+    for (var k in j.rates) if (/^[A-Z]{3}$/.test(k)) out[k] = +j.rates[k];
+  } else if (src === "fx"){
+    var m = j.usd; if (!m) throw new Error("bad");
+    for (var k2 in m) if (/^[a-z]{3}$/.test(k2)) out[k2.toUpperCase()] = +m[k2];
+  } else throw new Error("bad");
+  if (!(out.AED > 0 && out.CNY > 0)) throw new Error("bad");
+  out.USD = 1;
+  return out;
+}
+window.onRates = function(src, text){
+  loading = false;
+  refreshBtn.classList.remove("spin");
+  var ok = false;
+  if (src && text){
+    try { state.rates = parseRates(src, text); state.updated = Date.now(); ok = true; save(); } catch(e) {}
+  }
+  showUpdated(!ok);
+  refresh(null);
+  if (sheet.classList.contains("open")) renderSheet();
+};
+refreshBtn.addEventListener("click", fetchRates);
+
+/* ---------- add / remove currencies ---------- */
+var sheet = document.getElementById("sheet");
+var searchEl = document.getElementById("search");
+var clist = document.getElementById("clist");
+function allCodes(){
+  var set = {};
+  Object.keys(state.rates).forEach(function(c){ set[c] = 1; });
+  DEFAULT_ORDER.forEach(function(c){ set[c] = 1; });
+  state.order.forEach(function(c){ set[c] = 1; });
+  return Object.keys(set);
+}
+function renderSheet(){
+  var q = cleanSearch(searchEl.value);
+  var codes = allCodes().filter(function(c){
+    return !q || c.toLowerCase().indexOf(q) >= 0 || cleanSearch(nameOf(c)).indexOf(q) >= 0;
+  });
+  codes.sort(function(a, b){
+    var ia = state.order.indexOf(a), ib = state.order.indexOf(b);
+    if ((ia >= 0) !== (ib >= 0)) return ia >= 0 ? -1 : 1;
+    if (ia >= 0) return ia - ib;
+    return nameOf(a).localeCompare(nameOf(b), "ar");
+  });
+  clist.innerHTML = "";
+  if (!codes.length){
+    var em = document.createElement("div"); em.className = "empty";
+    em.textContent = Object.keys(state.rates).length ? "لا توجد نتائج" : "حدّث الأسعار أولاً لعرض كل العملات";
+    clist.appendChild(em); return;
+  }
+  codes.forEach(function(c){
+    var it = document.createElement("div");
+    it.className = "citem" + (state.order.indexOf(c) >= 0 ? " on" : "");
+    it.innerHTML = '<span class="code"></span><span class="nm"></span><span class="chk">' + CHECK + '</span>';
+    it.querySelector(".code").textContent = c;
+    it.querySelector(".nm").textContent = nameOf(c);
+    it.addEventListener("click", function(){
+      var i = state.order.indexOf(c);
+      if (i >= 0){
+        state.order.splice(i, 1);
+        if (state.src && state.src.c === c) state.src = null;
+        it.classList.remove("on");
+      } else {
+        var iq = state.order.indexOf("IQD");
+        if (iq >= 0 && c !== "IQD") state.order.splice(iq, 0, c); else state.order.push(c);
+        it.classList.add("on");
+      }
+      save();
+    });
+    clist.appendChild(it);
+  });
+}
+function cleanSearch(s){ return String(s || "").trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
+function openSheet(){ searchEl.value = ""; renderSheet(); sheet.classList.add("open"); }
+function closeSheet(){ sheet.classList.remove("open"); searchEl.blur(); build(); }
+document.getElementById("addBtn").addEventListener("click", openSheet);
+document.getElementById("doneBtn").addEventListener("click", closeSheet);
+searchEl.addEventListener("input", renderSheet);
+
+window.handleBack = function(){
+  if (sheet.classList.contains("open")){ closeSheet(); return true; }
+  if (document.activeElement && document.activeElement.tagName === "INPUT"){ document.activeElement.blur(); return true; }
+  return false;
+};
+
+build();
+showUpdated(false);
+fetchRates();
+</script>
+</body>
+</html>
